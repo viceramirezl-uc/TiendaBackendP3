@@ -11,3 +11,12 @@ spring:
     properties:
       hibernate:
         format_sql: true
+
+app:
+  jwt:
+    secret: TestOnlyJwtSecretKeyNorbertMakeup2026SuperSeguroMinimo32Bytes1234
+    expiration-ms: 3600000
+  cors:
+    allowed-origins: http://localhost:3000
+  seed:
+    enabled: false

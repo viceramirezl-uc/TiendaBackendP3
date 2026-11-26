@@ -15,3 +15,11 @@ buildNumber.properties
 .project
 # JDT-specific (Eclipse Java Development Tools)
 .classpath
+
+# Environment variables
+.env
+.env.local
+
+# IntelliJ IDEA
+.idea/
+*.iml

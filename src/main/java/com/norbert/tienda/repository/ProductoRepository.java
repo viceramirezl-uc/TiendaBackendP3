@@ -14,4 +14,6 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
     List<Producto> findByCategoriaIdAndActivoTrue(Long categoriaId);
 
     List<Producto> findByNombreContainingIgnoreCase(String nombre);
+
+    boolean existsByCategoriaId(Long categoriaId);
 }

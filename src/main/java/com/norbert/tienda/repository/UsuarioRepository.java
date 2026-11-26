@@ -16,4 +16,8 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     boolean existsByRun(String run);
 
     List<Usuario> findByRol(Rol rol);
+
+    boolean existsByCorreoIgnoreCaseAndIdNot(String correo, Long id);
+
+    boolean existsByRunAndIdNot(String run, Long id);
 }

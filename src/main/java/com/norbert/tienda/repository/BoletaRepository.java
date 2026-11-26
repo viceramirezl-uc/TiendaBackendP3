@@ -1,6 +1,7 @@
 package com.norbert.tienda.repository;
 
 import com.norbert.tienda.model.Boleta;
+import com.norbert.tienda.model.EstadoBoleta;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
@@ -13,4 +14,8 @@ public interface BoletaRepository extends JpaRepository<Boleta, Long> {
     List<Boleta> findAllByOrderByFechaEmisionDesc();
 
     Optional<Boleta> findByNumeroBoleta(String numeroBoleta);
+
+    boolean existsByUsuarioId(Long usuarioId);
+
+    List<Boleta> findByEstadoOrderByFechaEmisionDesc(EstadoBoleta estado);
 }

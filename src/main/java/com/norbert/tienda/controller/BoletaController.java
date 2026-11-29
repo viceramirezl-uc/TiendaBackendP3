@@ -5,8 +5,14 @@ import com.norbert.tienda.dto.boleta.BoletaCreateRequest;
 import com.norbert.tienda.dto.boleta.BoletaEstadoRequest;
 import com.norbert.tienda.dto.boleta.BoletaResponse;
 import com.norbert.tienda.model.EstadoBoleta;
+import com.norbert.tienda.exception.ErrorResponse;
 import com.norbert.tienda.service.BoletaService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -42,6 +48,16 @@ public class BoletaController {
             summary = "Crear boleta de compra",
             description = "Genera una boleta asociada al usuario autenticado, consolida productos repetidos, valida y descuenta stock atomicamente"
     )
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Boleta creada y stock descontado",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = BoletaResponse.class))),
+            @ApiResponse(responseCode = "400", description = "Datos invalidos, producto inactivo o stock insuficiente",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "401", description = "No autenticado (token ausente, invalido o expirado)",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "404", description = "Alguno de los productos no existe",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
+    })
     public ResponseEntity<BoletaResponse> crear(
             @Valid @RequestBody BoletaCreateRequest request,
             Authentication authentication
@@ -56,6 +72,12 @@ public class BoletaController {
             summary = "Listar mis boletas",
             description = "Retorna las boletas pertenecientes al usuario autenticado ordenadas por fecha de emision descendente"
     )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Boletas del usuario autenticado",
+                    content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = BoletaResponse.class)))),
+            @ApiResponse(responseCode = "401", description = "No autenticado (token ausente, invalido o expirado)",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
+    })
     public ResponseEntity<List<BoletaResponse>> listarMisBoletas(Authentication authentication) {
         return ResponseEntity.ok(boletaService.listarMisBoletas(authentication.getName()));
     }
@@ -66,6 +88,14 @@ public class BoletaController {
             summary = "Listar todas las boletas",
             description = "Retorna el listado global de boletas con filtro opcional por estado (ADMINISTRADOR y VENDEDOR)"
     )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Listado global de boletas (filtro opcional por estado)",
+                    content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = BoletaResponse.class)))),
+            @ApiResponse(responseCode = "401", description = "No autenticado (token ausente, invalido o expirado)",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "403", description = "Requiere rol ADMINISTRADOR o VENDEDOR",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
+    })
     public ResponseEntity<List<BoletaResponse>> listarTodas(
             @RequestParam(required = false) EstadoBoleta estado
     ) {
@@ -78,6 +108,16 @@ public class BoletaController {
             summary = "Obtener boleta por ID",
             description = "Retorna el detalle de una boleta. Un CLIENTE solo puede consultar sus propias boletas; ADMINISTRADOR y VENDEDOR pueden ver cualquiera"
     )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Detalle de la boleta",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = BoletaResponse.class))),
+            @ApiResponse(responseCode = "401", description = "No autenticado (token ausente, invalido o expirado)",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "403", description = "Un CLIENTE no puede ver boletas de otro usuario",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "404", description = "Boleta no encontrada",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
+    })
     public ResponseEntity<BoletaResponse> obtenerPorId(
             @PathVariable Long id,
             Authentication authentication
@@ -91,6 +131,18 @@ public class BoletaController {
             summary = "Actualizar estado de boleta",
             description = "Cambia el estado de una boleta y repone el stock si pasa a CANCELADA (solo ADMINISTRADOR)"
     )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Estado actualizado",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = BoletaResponse.class))),
+            @ApiResponse(responseCode = "400", description = "Estado ausente o invalido, o boleta ya CANCELADA",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "401", description = "No autenticado (token ausente, invalido o expirado)",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "403", description = "Requiere rol ADMINISTRADOR",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "404", description = "Boleta no encontrada",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
+    })
     public ResponseEntity<BoletaResponse> actualizarEstado(
             @PathVariable Long id,
             @Valid @RequestBody BoletaEstadoRequest request
@@ -104,6 +156,15 @@ public class BoletaController {
             summary = "Eliminar boleta",
             description = "Elimina una boleta y repone el stock si no estaba previamente CANCELADA (solo ADMINISTRADOR)"
     )
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Boleta eliminada (sin contenido)"),
+            @ApiResponse(responseCode = "401", description = "No autenticado (token ausente, invalido o expirado)",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "403", description = "Requiere rol ADMINISTRADOR",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "404", description = "Boleta no encontrada",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
+    })
     public ResponseEntity<Void> eliminar(@PathVariable Long id) {
         boletaService.eliminar(id);
         return ResponseEntity.noContent().build();

@@ -5,8 +5,11 @@ import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
+import io.swagger.v3.oas.models.servers.Server;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+
+import java.util.List;
 
 @Configuration
 public class OpenApiConfig {
@@ -22,6 +25,9 @@ public class OpenApiConfig {
                         .description("API REST para la tienda Norbert Makeup con autenticacion JWT stateless "
                                 + "y autorizacion basada en roles: ADMINISTRADOR (administracion total), "
                                 + "VENDEDOR (gestion comercial de catalogo y ventas) y CLIENTE (compras y perfil propio)."))
+                .servers(List.of(
+                        new Server().url("https://tiendabackendp3.onrender.com").description("Produccion (Render)"),
+                        new Server().url("http://localhost:8080").description("Desarrollo local")))
                 .addSecurityItem(new SecurityRequirement().addList(BEARER_AUTH_SCHEME))
                 .components(new Components()
                         .addSecuritySchemes(BEARER_AUTH_SCHEME, new SecurityScheme()

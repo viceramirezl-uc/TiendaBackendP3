@@ -13,4 +13,6 @@ public interface CategoriaRepository extends JpaRepository<Categoria, Long> {
     boolean existsByNombreIgnoreCase(String nombre);
 
     List<Categoria> findByActivaTrue();
+
+    long countByActivaTrue();
 }

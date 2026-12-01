@@ -30,7 +30,7 @@ Cliente (frontend / Swagger)
         ▼
  controller/  Endpoints REST, validación (@Valid) y anotaciones Swagger
         ▼
- service/     Lógica de negocio (stock, estados de boleta, reglas de roles)
+ service/     Lógica de negocio (stock, estados de boleta, reglas de roles, métricas)
         ▼
  repository/  Spring Data JPA
         ▼
@@ -40,13 +40,13 @@ Cliente (frontend / Swagger)
 | Paquete | Responsabilidad |
 |---|---|
 | `config` | `OpenApiConfig` (Swagger + esquema Bearer) y `DataSeeder` (datos demo idempotentes) |
-| `controller` | `AuthController`, `UsuarioController`, `CategoriaController`, `ProductoController`, `BoletaController` |
-| `dto` | Records de request/response por módulo (`auth`, `usuario`, `categoria`, `producto`, `boleta`) |
+| `controller` | `AuthController`, `UsuarioController`, `CategoriaController`, `ProductoController`, `BoletaController`, `DashboardController` |
+| `dto` | Records y DTOs de request/response por módulo (`auth`, `usuario`, `categoria`, `producto`, `boleta`, `dashboard` con `DashboardResumenDto`) |
 | `exception` | Excepciones de negocio y `GlobalExceptionHandler` que devuelve siempre un `ErrorResponse` JSON |
 | `model` | Entidades y enums (`Rol`, `EstadoBoleta`) |
-| `repository` | Repositorios JPA |
+| `repository` | Repositorios JPA (incluye consultas agregadas `COUNT`/`SUM` para el módulo Dashboard) |
 | `security` | Filtro JWT, `JwtService`, `SecurityConfig`, manejadores de 401 y 403 |
-| `service` | Servicios de cada módulo |
+| `service` | Servicios de cada módulo (`AuthService`, `UsuarioService`, `CategoriaService`, `ProductoService`, `BoletaService`, `DashboardService`) |
 
 ### Formato de error (todas las respuestas 4xx/5xx)
 
@@ -155,8 +155,9 @@ También carga 5 categorías (Rostro, Labios, Ojos, Accesorios, Cejas) y 12 prod
 | Cambiar estado / eliminar boleta | | | | ✅ |
 | CRUD de productos y categorías | | | | ✅ |
 | CRUD de usuarios | | | | ✅ |
+| Resumen de métricas del dashboard | | | | ✅ |
 
-## Endpoints (25)
+## Endpoints (26)
 
 | # | Método | Ruta | Acceso |
 |---|---|---|---|
@@ -185,8 +186,9 @@ También carga 5 categorías (Rostro, Labios, Ojos, Accesorios, Cejas) y 12 prod
 | 23 | POST | `/api/v1/usuarios` | ADMINISTRADOR |
 | 24 | PUT | `/api/v1/usuarios/{id}` | ADMINISTRADOR |
 | 25 | DELETE | `/api/v1/usuarios/{id}` | ADMINISTRADOR |
+| 26 | GET | `/api/v1/dashboard/resumen` | ADMINISTRADOR |
 
-Filtros opcionales: `GET /productos?categoriaId=&buscar=&soloActivos=`, `GET /categorias?soloActivas=`, `GET /boletas?estado=`.
+Filtros opcionales: `GET /api/v1/productos?categoriaId=&buscar=&soloActivos=`, `GET /api/v1/categorias?soloActivas=`, `GET /api/v1/boletas?estado=`.
 
 ### Códigos de respuesta
 
@@ -208,7 +210,7 @@ Ver `.env.example`.
 | Variable | Descripción | Valor por defecto |
 |---|---|---|
 | `PORT` | Puerto HTTP (Render lo asigna) | `8080` |
-| `DB_URL` | URL JDBC de PostgreSQL | `jdbc:postgresql://localhost:5432/tienda_db` |
+| `DB_URL` | URL JDBC de PostgreSQL | `jdbc:postgresql://localhost:5432/tienda_db?prepareThreshold=0` |
 | `DB_USERNAME` / `DB_PASSWORD` | Credenciales de la base de datos | `postgres` / `postgres` |
 | `JPA_DDL_AUTO` | Estrategia DDL de Hibernate | `update` |
 | `JWT_SECRET` | Secreto de firma JWT (mínimo 32 caracteres) | solo desarrollo |
@@ -240,7 +242,7 @@ docker run -p 8080:8080 --env-file .env tienda-backend
 ./mvnw test
 ```
 
-Los tests usan H2 en memoria (`application-test.yml`) y cubren persistencia, seguridad/JWT, CRUD de catálogo, administración de usuarios y el flujo de boletas con permisos por rol.
+Los tests usan H2 en memoria (`application-test.yml`) y cubren persistencia, seguridad/JWT, CRUD de catálogo, administración de usuarios, flujo de boletas y métricas del dashboard con permisos por rol.
 
 ## Autores
 

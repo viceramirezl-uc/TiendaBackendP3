@@ -1,11 +1,7 @@
 package com.norbert.tienda.service;
 
 import com.norbert.tienda.dto.dashboard.DashboardResumenDto;
-import com.norbert.tienda.model.Boleta;
-import com.norbert.tienda.model.Categoria;
 import com.norbert.tienda.model.EstadoBoleta;
-import com.norbert.tienda.model.Producto;
-import com.norbert.tienda.model.Usuario;
 import com.norbert.tienda.repository.BoletaRepository;
 import com.norbert.tienda.repository.CategoriaRepository;
 import com.norbert.tienda.repository.ProductoRepository;
@@ -15,11 +11,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.util.List;
+import java.math.RoundingMode;
 
 @Service
 @RequiredArgsConstructor
 public class DashboardService {
+
+    private static final int STOCK_BAJO_MIN = 1;
+    private static final int STOCK_BAJO_MAX = 5;
 
     private final BoletaRepository boletaRepository;
     private final ProductoRepository productoRepository;
@@ -28,38 +27,21 @@ public class DashboardService {
 
     @Transactional(readOnly = true)
     public DashboardResumenDto obtenerResumen() {
-        List<Boleta> boletas = boletaRepository.findAll();
-        List<Producto> productos = productoRepository.findAll();
-        List<Categoria> categorias = categoriaRepository.findAll();
-        List<Usuario> usuarios = usuarioRepository.findAll();
+        long totalOrdenes = boletaRepository.count();
 
-        long totalOrdenes = boletas.size();
+        BigDecimal sumaVentas = boletaRepository.sumarTotalPorEstadoDistinto(EstadoBoleta.CANCELADA);
+        BigDecimal ventasNetas = (sumaVentas != null ? sumaVentas : BigDecimal.ZERO)
+                .setScale(2, RoundingMode.HALF_UP);
 
-        BigDecimal ventasNetas = boletas.stream()
-                .filter(b -> b.getEstado() != EstadoBoleta.CANCELADA)
-                .map(b -> b.getTotal() != null ? b.getTotal() : BigDecimal.ZERO)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        long totalProductos = productoRepository.count();
+        long productosStockBajo = productoRepository.countByActivoTrueAndStockBetween(STOCK_BAJO_MIN, STOCK_BAJO_MAX);
+        long productosAgotados = productoRepository.countByActivoTrueAndStockLessThanEqual(0);
 
-        long totalProductos = productos.size();
-        long productosStockBajo = productos.stream()
-                .filter(p -> Boolean.TRUE.equals(p.getActivo())
-                        && p.getStock() != null
-                        && p.getStock() > 0
-                        && p.getStock() <= 5)
-                .count();
-        long productosAgotados = productos.stream()
-                .filter(p -> p.getStock() == null || p.getStock() <= 0)
-                .count();
+        long totalCategorias = categoriaRepository.count();
+        long categoriasActivas = categoriaRepository.countByActivaTrue();
 
-        long totalCategorias = categorias.size();
-        long categoriasActivas = categorias.stream()
-                .filter(c -> Boolean.TRUE.equals(c.getActiva()))
-                .count();
-
-        long totalUsuarios = usuarios.size();
-        long usuariosActivos = usuarios.stream()
-                .filter(u -> Boolean.TRUE.equals(u.getActivo()))
-                .count();
+        long totalUsuarios = usuarioRepository.count();
+        long usuariosActivos = usuarioRepository.countByActivoTrue();
 
         return DashboardResumenDto.builder()
                 .totalOrdenes(totalOrdenes)
